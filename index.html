@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Torneo de Waterpolo PRO</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:linear-gradient(135deg,#001f3f,#0074D9);
+    color:white;
+    padding:20px;
+}
+
+h1{text-align:center;}
+
+.container{
+    display:grid;
+    grid-template-columns:350px 1fr;
+    gap:20px;
+}
+
+.card{
+    background:rgba(255,255,255,0.12);
+    padding:15px;
+    border-radius:15px;
+    backdrop-filter:blur(8px);
+    margin-bottom:15px;
+}
+
+input,select,button{
+    width:100%;
+    padding:8px;
+    margin-top:6px;
+    border-radius:8px;
+    border:none;
+}
+
+button{
+    background:#00d4ff;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{transform:scale(1.03);}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    padding:8px;
+    text-align:center;
+}
+
+th{background:#00d4ff;color:black;}
+
+.equipo-item{
+    display:flex;
+    justify-content:space-between;
+    margin-top:5px;
+    padding:5px;
+    background:rgba(255,255,255,0.1);
+    border-radius:8px;
+}
+.small-btn{
+    width:auto;
+    padding:4px 8px;
+    background:#ff4136;
+    color:white;
+    margin-left:5px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🏆 Torneo de Waterpolo PRO</h1>
+
+<div class="container">
+
+<div>
+
+<div class="card">
+<h2>Equipos</h2>
+<input id="equipoInput" placeholder="Equipo">
+<button onclick="addEquipo()">Agregar</button>
+<div id="equiposList"></div>
+</div>
+
+<div class="card">
+<h2>Jugadores</h2>
+<input id="jugadorInput" placeholder="Jugador">
+<select id="equipoJugador"></select>
+<button onclick="addJugador()">Agregar jugador</button>
+<div id="jugadoresList"></div>
+</div>
+
+<div class="card">
+<h2>Registrar Partido</h2>
+<select id="eq1"></select>
+<input id="g1" type="number" placeholder="Goles eq1">
+<select id="eq2"></select>
+<input id="g2" type="number" placeholder="Goles eq2">
+<button onclick="iniciarReparto()">Continuar</button>
+</div>
+
+<div class="card" id="reparto" style="display:none;">
+<h2>Reparto de Goles</h2>
+<div id="repartoBox"></div>
+<button onclick="guardarPartido()">Guardar Partido</button>
+</div>
+
+</div>
+
+<div class="card">
+<h2>Tabla posiciones</h2>
+<table>
+<thead>
+<tr><th>#</th><th>Equipo</th><th>Pts</th><th>GF</th><th>GC</th></tr>
+</thead>
+<tbody id="tabla"></tbody>
+</table>
+
+<h2>Goleadores</h2>
+<table>
+<thead>
+<tr><th>#</th><th>Jugador</th><th>Equipo</th><th>Goles</th></tr>
+</thead>
+<tbody id="goleadores"></tbody>
+</table>
+</div>
+
+</div>
+
+<script>
+
+let equipos = JSON.parse(localStorage.getItem("equipos")) || {};
+let jugadores = JSON.parse(localStorage.getItem("jugadores")) || {};
+
+let partidoTemp = null;
+
+function save(){
+localStorage.setItem("equipos",JSON.stringify(equipos));
+localStorage.setItem("jugadores",JSON.stringify(jugadores));
+}
+
+function addEquipo(){
+let n=document.getElementById("equipoInput").value.trim();
+if(!n) return;
+equipos[n]={pts:0,gf:0,gc:0};
+save(); render();
+}
+
+function deleteEquipo(e){
+if(confirm("Eliminar equipo?")){
+delete equipos[e];
+save(); render();
+}
+}
+
+function addJugador(){
+let n=document.getElementById("jugadorInput").value.trim();
+let e=document.getElementById("equipoJugador").value;
+if(!n) return;
+jugadores[n]={equipo:e,goles:0};
+save(); render();
+}
+
+function deleteJugador(j){
+if(confirm("Eliminar jugador?")){
+delete jugadores[j];
+save(); render();
+}
+}
+
+function iniciarReparto(){
+let e1=document.getElementById("eq1").value;
+let e2=document.getElementById("eq2").value;
+let g1=+document.getElementById("g1").value;
+let g2=+document.getElementById("g2").value;
+
+partidoTemp={e1,e2,g1,g2};
+
+let box=document.getElementById("repartoBox");
+box.innerHTML="";
+
+box.innerHTML+=`<h3>${e1} (${g1})</h3>`;
+for(let j in jugadores){
+if(jugadores[j].equipo===e1){
+box.innerHTML+=`${j}: <input type='number' id='p_${j}' value='0'><br>`;
+}
+}
+
+box.innerHTML+=`<h3>${e2} (${g2})</h3>`;
+for(let j in jugadores){
+if(jugadores[j].equipo===e2){
+box.innerHTML+=`${j}: <input type='number' id='p_${j}' value='0'><br>`;
+}
+}
+
+document.getElementById("reparto").style.display="block";
+}
+
+function guardarPartido(){
+
+let {e1,e2,g1,g2}=partidoTemp;
+
+let s1=0,s2=0;
+
+for(let j in jugadores){
+let inp=document.getElementById("p_"+j);
+if(inp){
+let v=+inp.value||0;
+if(jugadores[j].equipo===e1) s1+=v;
+if(jugadores[j].equipo===e2) s2+=v;
+}
+}
+
+if(s1!=g1 || s2!=g2){
+alert("No coinciden los goles");
+return;
+}
+
+for(let j in jugadores){
+let inp=document.getElementById("p_"+j);
+if(inp){
+let v=+inp.value||0;
+jugadores[j].goles+=v;
+}
+}
+
+equipos[e1].gf+=g1;
+equipos[e1].gc+=g2;
+
+equipos[e2].gf+=g2;
+equipos[e2].gc+=g1;
+
+if(g1>g2) equipos[e1].pts+=3;
+else if(g2>g1) equipos[e2].pts+=3;
+else {equipos[e1].pts++; equipos[e2].pts++;}
+
+save();
+document.getElementById("reparto").style.display="none";
+render();
+}
+
+function render(){
+
+let eqSel="";
+for(let e in equipos){
+eqSel+=`<option>${e}</option>`;
+}
+
+document.getElementById("eq1").innerHTML=eqSel;
+document.getElementById("eq2").innerHTML=eqSel;
+document.getElementById("equipoJugador").innerHTML=eqSel;
+
+let el=document.getElementById("equiposList");
+el.innerHTML="";
+for(let e in equipos){
+el.innerHTML+=`<div class='equipo-item'>${e}
+<button class='small-btn' onclick="deleteEquipo('${e}')">X</button>
+</div>`;
+}
+
+let jlist=document.getElementById("jugadoresList");
+jlist.innerHTML="";
+for(let j in jugadores){
+jlist.innerHTML+=`<div class='equipo-item'>${j} (${jugadores[j].equipo})
+<button class='small-btn' onclick="deleteJugador('${j}')">X</button>
+</div>`;
+}
+
+let t=Object.entries(equipos).sort((a,b)=>b[1].pts-a[1].pts);
+let tb=document.getElementById("tabla");
+tb.innerHTML="";
+t.forEach((e,i)=>{
+tb.innerHTML+=`<tr><td>${i+1}</td><td>${e[0]}</td><td>${e[1].pts}</td><td>${e[1].gf}</td><td>${e[1].gc}</td></tr>`;
+});
+
+let g=Object.entries(jugadores).sort((a,b)=>b[1].goles-a[1].goles);
+let gt=document.getElementById("goleadores");
+gt.innerHTML="";
+g.forEach((j,i)=>{
+gt.innerHTML+=`<tr><td>${i+1}</td><td>${j[0]}</td><td>${j[1].equipo}</td><td>${j[1].goles}</td></tr>`;
+});
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
